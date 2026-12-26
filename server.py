@@ -4,7 +4,6 @@ import pandas as pd
 
 from flask import Flask, render_template, request, jsonify
 from dotenv import dotenv_values
-from google import genai
 
 from ai_explanation import explain_prediction
 
@@ -31,31 +30,35 @@ feature_columns = None
 
 
 # ==========================================
-# LOAD MACHINE LEARNING MODELS
+# LOAD ML MODELS
 # ==========================================
 
 def load_models():
 
-    global power_model, delay_model
-    global area_model, feature_columns
+    global power_model
+    global delay_model
+    global area_model
+    global feature_columns
+
+    model_files = {
+        "power": os.path.join(MODEL_DIR, "power_model.pkl"),
+        "delay": os.path.join(MODEL_DIR, "delay_model.pkl"),
+        "area": os.path.join(MODEL_DIR, "area_model.pkl"),
+        "features": os.path.join(MODEL_DIR, "feature_columns.pkl")
+    }
 
     try:
 
-        power_model = joblib.load(
-            os.path.join(MODEL_DIR, "power_model.pkl")
-        )
+        for name, path in model_files.items():
+            if not os.path.exists(path):
+                raise FileNotFoundError(
+                    f"Missing {name} model file: {path}"
+                )
 
-        delay_model = joblib.load(
-            os.path.join(MODEL_DIR, "delay_model.pkl")
-        )
-
-        area_model = joblib.load(
-            os.path.join(MODEL_DIR, "area_model.pkl")
-        )
-
-        feature_columns = joblib.load(
-            os.path.join(MODEL_DIR, "feature_columns.pkl")
-        )
+        power_model = joblib.load(model_files["power"])
+        delay_model = joblib.load(model_files["delay"])
+        area_model = joblib.load(model_files["area"])
+        feature_columns = joblib.load(model_files["features"])
 
         print("All ML models loaded successfully!")
 
@@ -66,7 +69,7 @@ def load_models():
         area_model = None
         feature_columns = None
 
-        print("Model loading error:", error)
+        app.logger.exception("ML model loading failed: %s", error)
 
 
 # ==========================================
@@ -79,16 +82,20 @@ def get_dataset():
         raise FileNotFoundError("PPA dataset not found.")
 
     df = pd.read_csv(DATASET_PATH)
+
     df.columns = df.columns.str.strip()
 
-    required = [
+    required_columns = [
         "Category",
         "Circuit_Name",
         "Gate_Count",
         "Bit_Width"
     ]
 
-    missing = [col for col in required if col not in df.columns]
+    missing = [
+        column for column in required_columns
+        if column not in df.columns
+    ]
 
     if missing:
         raise ValueError(
@@ -96,51 +103,79 @@ def get_dataset():
         )
 
     df["Category"] = df["Category"].astype("string").str.strip()
-    df["Circuit_Name"] = df["Circuit_Name"].astype("string").str.strip()
+    df["Circuit_Name"] = (
+        df["Circuit_Name"].astype("string").str.strip()
+    )
 
     return df
 
 
 # ==========================================
-# GEMINI AI EXPLANATION
+# GEMINI API KEY CONFIGURATION
+# ==========================================
+
+def get_gemini_settings():
+
+    # Render environment variables have priority.
+    # Local .env is used when running on laptop.
+
+    local_settings = dotenv_values(ENV_PATH)
+
+    api_key = (
+        os.environ.get("GEMINI_API_KEY")
+        or local_settings.get("GEMINI_API_KEY")
+        or ""
+    )
+
+    model_name = (
+        os.environ.get("GEMINI_MODEL")
+        or local_settings.get("GEMINI_MODEL")
+        or "gemini-3.5-flash-lite"
+    )
+
+    return str(api_key).strip(), str(model_name).strip()
+
+
+# ==========================================
+# GEMINI DETAILED EXPLANATION
 # ==========================================
 
 def generate_gemini_explanation(
     category, circuit, power, delay, area
 ):
 
+    api_key, model_name = get_gemini_settings()
+
+    if not api_key:
+        raise ValueError(
+            "Gemini API key missing. Check Render Environment Variables."
+        )
+
     try:
 
-        settings = dotenv_values(ENV_PATH)
-
-        api_key = str(
-            settings.get("GEMINI_API_KEY") or ""
-        ).strip()
-
-        model_name = str(
-            settings.get("GEMINI_MODEL")
-            or "gemini-3.5-flash-lite"
-        ).strip()
-
-        if not api_key:
-            raise ValueError("Gemini API key missing in .env.")
+        # Import only when Gemini is requested.
+        from google import genai
 
         client = genai.Client(api_key=api_key)
 
         prompt = f"""
 You are an expert Digital VLSI design assistant.
 
-Explain the following ML-based PPA prediction
+Explain this selected digital VLSI circuit
 for a final-year Electronics and Communication
 Engineering student.
 
-Category: {category}
-Circuit: {circuit}
+Circuit Category: {category}
+Circuit Name: {circuit}
+
+Machine Learning PPA Predictions:
+
 Power: {power} mW
 Delay: {delay} ns
 Area: {area} um2
 
-Provide a detailed explanation with these headings:
+Write a detailed technical explanation using
+the following headings:
 
 1. Introduction to the selected circuit
 2. Working principle
@@ -153,13 +188,14 @@ Provide a detailed explanation with these headings:
 9. PPA optimization techniques
 10. Overall conclusion
 
-Explain clearly in student-friendly language.
+Use simple student-friendly English.
 
 IMPORTANT:
-Use only the provided predicted values.
-Do not invent measured hardware results.
-State clearly that these are ML estimates,
-not actual synthesis or hardware measurements.
+- Explain the given predicted values.
+- Do not invent hardware measurements.
+- Clearly state that these values are ML estimates.
+- Do not claim that physical synthesis measurements
+  were performed.
 """
 
         response = client.models.generate_content(
@@ -167,13 +203,20 @@ not actual synthesis or hardware measurements.
             contents=prompt
         )
 
-        return response.text or "Gemini returned an empty response."
+        explanation = getattr(response, "text", None)
+
+        if not explanation:
+            raise RuntimeError("Gemini returned an empty response.")
+
+        return explanation
 
     except Exception as error:
 
-        app.logger.exception("Gemini explanation failed")
+        app.logger.exception("Gemini API request failed")
 
-        raise RuntimeError(str(error))
+        raise RuntimeError(
+            "Gemini explanation failed: " + str(error)
+        )
 
 
 # ==========================================
@@ -223,11 +266,13 @@ def get_circuits():
 
         app.logger.exception("Circuit API error")
 
-        return jsonify({"error": str(error)}), 500
+        return jsonify({
+            "error": str(error)
+        }), 500
 
 
 # ==========================================
-# MACHINE LEARNING PPA PREDICTION
+# PPA PREDICTION
 # ==========================================
 
 @app.route("/predict", methods=["POST"])
@@ -235,18 +280,29 @@ def predict():
 
     try:
 
-        if any(model is None for model in [
-            power_model, delay_model, area_model
-        ]) or feature_columns is None:
+        if (
+            power_model is None
+            or delay_model is None
+            or area_model is None
+            or feature_columns is None
+        ):
 
             return jsonify({
-                "error": "ML models are not loaded. Check models folder."
+                "error": (
+                    "ML models are not loaded. "
+                    "Check Render logs and models folder."
+                )
             }), 503
 
         data = request.get_json(silent=True) or {}
 
-        category = str(data.get("category", "")).strip()
-        circuit = str(data.get("circuit", "")).strip()
+        category = str(
+            data.get("category", "")
+        ).strip()
+
+        circuit = str(
+            data.get("circuit", "")
+        ).strip()
 
         if not category or not circuit:
 
@@ -269,11 +325,13 @@ def predict():
             }), 404
 
         gate_count = pd.to_numeric(
-            matched["Gate_Count"], errors="coerce"
+            matched["Gate_Count"],
+            errors="coerce"
         ).median()
 
         bit_width = pd.to_numeric(
-            matched["Bit_Width"], errors="coerce"
+            matched["Bit_Width"],
+            errors="coerce"
         ).median()
 
         if pd.isna(gate_count) or pd.isna(bit_width):
@@ -299,9 +357,17 @@ def predict():
             fill_value=0
         )
 
-        power = float(power_model.predict(input_data)[0])
-        delay = float(delay_model.predict(input_data)[0])
-        area = float(area_model.predict(input_data)[0])
+        power = float(
+            power_model.predict(input_data)[0]
+        )
+
+        delay = float(
+            delay_model.predict(input_data)[0]
+        )
+
+        area = float(
+            area_model.predict(input_data)[0]
+        )
 
         automatic_explanation = explain_prediction(
             power,
@@ -324,11 +390,13 @@ def predict():
 
         app.logger.exception("Prediction error")
 
-        return jsonify({"error": str(error)}), 500
+        return jsonify({
+            "error": str(error)
+        }), 500
 
 
 # ==========================================
-# GEMINI DETAILED EXPLANATION ENDPOINT
+# GEMINI EXPLANATION API
 # ==========================================
 
 @app.route("/gemini-explanation", methods=["POST"])
@@ -338,8 +406,13 @@ def gemini_explanation():
 
         data = request.get_json(silent=True) or {}
 
-        category = str(data.get("category", "")).strip()
-        circuit = str(data.get("circuit", "")).strip()
+        category = str(
+            data.get("category", "")
+        ).strip()
+
+        circuit = str(
+            data.get("circuit", "")
+        ).strip()
 
         if not category or not circuit:
 
@@ -347,15 +420,31 @@ def gemini_explanation():
                 "error": "Category and circuit are required."
             }), 400
 
-        power = float(data.get("power"))
-        delay = float(data.get("delay"))
-        area = float(data.get("area"))
+        try:
 
-        if not all(map(lambda x: pd.notna(x), [power, delay, area])):
-            return jsonify({"error": "Invalid PPA values."}), 400
+            power = float(data.get("power"))
+            delay = float(data.get("delay"))
+            area = float(data.get("area"))
+
+        except (TypeError, ValueError):
+
+            return jsonify({
+                "error": "Invalid PPA values."
+            }), 400
+
+        values = [power, delay, area]
+
+        if not all(pd.notna(value) for value in values):
+            return jsonify({
+                "error": "Invalid PPA values."
+            }), 400
 
         explanation = generate_gemini_explanation(
-            category, circuit, power, delay, area
+            category,
+            circuit,
+            power,
+            delay,
+            area
         )
 
         return jsonify({
@@ -366,7 +455,9 @@ def gemini_explanation():
 
         app.logger.exception("Gemini endpoint error")
 
-        return jsonify({"error": str(error)}), 500
+        return jsonify({
+            "error": str(error)
+        }), 500
 
 
 # ==========================================
@@ -376,13 +467,24 @@ def gemini_explanation():
 @app.route("/health")
 def health():
 
+    api_key, model_name = get_gemini_settings()
+
     return jsonify({
+
         "status": "running",
+
         "models_loaded": all(model is not None for model in [
-            power_model, delay_model, area_model
+            power_model,
+            delay_model,
+            area_model
         ]),
+
         "dataset_exists": os.path.exists(DATASET_PATH),
-        "gemini_env_exists": os.path.exists(ENV_PATH)
+
+        "gemini_api_key_configured": bool(api_key),
+
+        "gemini_model_configured": bool(model_name)
+
     })
 
 
