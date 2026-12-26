@@ -1,0 +1,177 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #eef2f7;
+    color: #17233c;
+}
+
+.college-header {
+    background: #102b50;
+    color: white;
+    text-align: center;
+    padding: 28px 12px;
+}
+
+.college-header h2 {
+    margin: 9px 0;
+}
+
+.college-header p {
+    margin: 7px;
+    line-height: 1.5;
+}
+
+.container {
+    width: 92%;
+    max-width: 950px;
+    margin: 30px auto;
+}
+
+.panel {
+    background: white;
+    padding: 26px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px #00000012;
+}
+
+label {
+    display: block;
+    margin: 20px 0 8px;
+    font-weight: bold;
+}
+
+select,
+textarea {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #b9c5d5;
+    border-radius: 7px;
+    font-size: 16px;
+    background: white;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 22px;
+    background: #1265c5;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #084a98;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#status,
+#geminiStatus {
+    font-weight: bold;
+    margin-top: 14px;
+    overflow-wrap: anywhere;
+}
+
+#results[hidden] {
+    display: none;
+}
+
+.result-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin: 22px 0;
+}
+
+.result-card {
+    padding: 18px;
+    text-align: center;
+    border-radius: 9px;
+    background: #eaf3ff;
+    overflow-wrap: anywhere;
+}
+
+.result-card h3 {
+    margin-top: 5px;
+}
+
+.result-card p {
+    font-size: 21px;
+    font-weight: bold;
+    color: #1265c5;
+}
+
+.explanation-section,
+.gemini-section {
+    margin-top: 30px;
+    padding: 22px;
+    border-radius: 10px;
+}
+
+.explanation-section {
+    background: #f0f5fc;
+    border-left: 5px solid #1265c5;
+}
+
+.gemini-section {
+    background: #f3efff;
+    border-left: 5px solid #7954c8;
+}
+
+.explanation-section pre,
+.gemini-section pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    padding: 18px;
+    border-radius: 8px;
+    background: white;
+    color: #26344a;
+}
+
+.gemini-section button {
+    background: #6544b6;
+}
+
+.gemini-section button:hover {
+    background: #49308c;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    background: #102b50;
+    color: white;
+}
+
+@media (max-width: 650px) {
+    .college-header h2 {
+        font-size: 19px;
+    }
+
+    .container {
+        width: 95%;
+    }
+
+    .panel {
+        padding: 18px;
+    }
+
+    .result-grid {
+        grid-template-columns: 1fr;
+    }
+}

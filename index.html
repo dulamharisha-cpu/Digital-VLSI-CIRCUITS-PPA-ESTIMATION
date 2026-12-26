@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Digital VLSI PPA Estimation</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}?v=30">
+</head>
+
+<body>
+
+    <!-- College Header -->
+    <header class="college-header">
+
+        <h2>BONAM VENKATA CHALAMAYYA ENGINEERING COLLEGE</h2>
+
+        <h3>ODALAREVU</h3>
+
+        <p>DEPARTMENT OF ELECTRONICS AND COMMUNICATION ENGINEERING</p>
+
+        <p>BATCH A2 | 2023 - 2027</p>
+
+        <div class="header-divider"></div>
+
+        <h1>Digital VLSI PPA Estimation</h1>
+
+        <p>Machine Learning Based Power, Performance and Area Prediction</p>
+
+    </header>
+
+
+    <main class="container">
+
+        <!-- Circuit Selection Section -->
+        <section class="panel">
+
+            <h2>Select Digital VLSI Circuit</h2>
+
+            <p class="section-description">
+                Select a circuit category and circuit name to predict
+                Power, Performance and Area.
+            </p>
+
+            <label for="category">Circuit Category</label>
+
+            <select id="category">
+                <option value="">Loading categories...</option>
+            </select>
+
+
+            <label for="circuit">Circuit Name</label>
+
+            <select id="circuit" disabled>
+                <option value="">Select Circuit</option>
+            </select>
+
+
+            <button type="button" id="predictBtn">
+                PREDICT PPA
+            </button>
+
+            <p id="status" role="status"></p>
+
+        </section>
+
+
+        <!-- PPA Results Section -->
+        <section id="results" class="panel" hidden>
+
+            <h2>PPA Prediction Results</h2>
+
+            <div class="selected-details">
+
+                <p>
+                    <strong>Category:</strong>
+                    <span id="selectedCategory">-</span>
+                </p>
+
+                <p>
+                    <strong>Circuit:</strong>
+                    <span id="selectedCircuit">-</span>
+                </p>
+
+            </div>
+
+
+            <!-- Prediction Cards -->
+            <div class="result-grid">
+
+                <div class="result-card power-card">
+
+                    <h3>POWER</h3>
+
+                    <p>
+                        <span id="power">-</span>
+                        <small>mW</small>
+                    </p>
+
+                </div>
+
+
+                <div class="result-card delay-card">
+
+                    <h3>PERFORMANCE / DELAY</h3>
+
+                    <p>
+                        <span id="delay">-</span>
+                        <small>ns</small>
+                    </p>
+
+                </div>
+
+
+                <div class="result-card area-card">
+
+                    <h3>AREA</h3>
+
+                    <p>
+                        <span id="area">-</span>
+                        <small>µm²</small>
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Automatic AI Explanation -->
+            <div class="explanation-section">
+
+                <h2>AI Explanation Report</h2>
+
+                <p>
+                    Automatic explanation based on the machine learning
+                    prediction results.
+                </p>
+
+                <pre id="explanation">
+PPA explanation will appear here after prediction.
+                </pre>
+
+            </div>
+
+        </section>
+
+
+        <!-- Gemini AI Detailed Explanation -->
+        <section class="panel gemini-section">
+
+            <h2>Gemini AI Detailed Explanation</h2>
+
+            <p class="section-description">
+                Generate a detailed technical explanation of the selected
+                VLSI circuit and its predicted PPA results using Gemini AI.
+            </p>
+
+
+            <button type="button" id="geminiBtn">
+
+                GENERATE GEMINI AI EXPLANATION
+
+            </button>
+
+
+            <p id="geminiStatus" role="status"></p>
+
+
+            <div class="gemini-output">
+
+                <h3>Gemini AI Report</h3>
+
+                <pre id="geminiExplanation">
+Gemini AI detailed explanation will appear here after clicking
+the Generate Gemini AI Explanation button.
+                </pre>
+
+            </div>
+
+        </section>
+
+
+        <!-- Project Information -->
+        <section class="panel project-info">
+
+            <h2>About the Project</h2>
+
+            <p>
+                This project uses Machine Learning techniques to estimate
+                the Power, Performance (Delay) and Area of digital VLSI
+                circuits.
+            </p>
+
+            <p>
+                The system allows users to select a circuit category and
+                circuit name. Based on the trained machine learning models,
+                the application predicts PPA parameters and generates
+                technical explanations.
+            </p>
+
+            <p>
+                Gemini AI provides an additional detailed explanation
+                about the selected circuit and its predicted results.
+            </p>
+
+        </section>
+
+    </main>
+
+
+    <!-- Footer -->
+    <footer>
+
+        <p>
+            BONAM VENKATA CHALAMAYYA ENGINEERING COLLEGE, ODALAREVU
+        </p>
+
+        <p>
+            Department of Electronics and Communication Engineering
+        </p>
+
+        <p>
+            Batch A2 | 2023 - 2027
+        </p>
+
+        <p>
+            Digital VLSI PPA Estimation
+        </p>
+
+    </footer>
+
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='script.js') }}?v=30"></script>
+
+</body>
+</html>
